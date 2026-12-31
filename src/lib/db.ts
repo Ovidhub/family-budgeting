@@ -1,9 +1,27 @@
-import { DatabaseSync, type StatementSync } from "node:sqlite";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import type { DatabaseSync, StatementSync } from "node:sqlite";
 
+// node:sqlite is a built-in that may need an experimental flag depending on the
+// Node version, so it is loaded lazily — never at module-evaluation time (this
+// keeps `next build` and edge-safe bundling happy).
+let sqliteCtor: typeof DatabaseSync | null = null;
+
+async function loadSqlite(): Promise<typeof DatabaseSync> {
+  if (!sqliteCtor) {
+    const mod = await import("node:sqlite");
+    sqliteCtor = mod.DatabaseSync;
+  }
+  return sqliteCtor;
+}
+
+// On serverless platforms (e.g. Vercel) only /tmp is writable; elsewhere the
+// database lives in the project's data/ directory (override with DATABASE_PATH).
+const SERVERLESS = process.env.VERCEL === "1";
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = process.env.DATABASE_PATH || path.join(DATA_DIR, "budget.db");
+const DB_PATH =
+  process.env.DATABASE_PATH || path.join(SERVERLESS ? os.tmpdir() : DATA_DIR, "budget.db");
 
 let db: DatabaseSync | null = null;
 let initPromise: Promise<DatabaseSync> | null = null;
@@ -113,8 +131,14 @@ CREATE INDEX IF NOT EXISTS idx_budget_month ON budgets(month);
 CREATE INDEX IF NOT EXISTS idx_goal_contrib ON goal_contributions(goal_id);
 `;
 
-function createConnection(): DatabaseSync {
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+async function createConnection(): Promise<DatabaseSync> {
+  const DatabaseSync = await loadSqlite();
+  try {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+  } catch {
+    // Some runtimes expose an existing writable dir without mkdir permissions.
+    if (!fs.existsSync(path.dirname(DB_PATH))) throw new Error(`Cannot create data directory ${path.dirname(DB_PATH)}`);
+  }
   const conn = new DatabaseSync(DB_PATH);
   conn.exec("PRAGMA journal_mode = WAL;");
   conn.exec("PRAGMA foreign_keys = ON;");
@@ -127,19 +151,11 @@ export async function getDb(): Promise<DatabaseSync> {
   if (db) return db;
   if (!initPromise) {
     initPromise = (async () => {
-      db = createConnection();
+      db = await createConnection();
       return db;
     })();
   }
   return initPromise;
-}
-
-/** Synchronous variant for code paths that already know the DB is open. */
-export function getDbSync(): DatabaseSync {
-  if (!db) {
-    db = createConnection();
-  }
-  return db;
 }
 
 // ---------- row helpers ----------

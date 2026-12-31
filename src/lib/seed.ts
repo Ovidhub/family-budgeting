@@ -146,13 +146,13 @@ export async function seedDemoData(): Promise<void> {
     // Groceries across the month
     for (let w = 0; w < 4; w++) {
       const d = new Date(base.getFullYear(), base.getMonth(), Math.min(3 + w * 7, daysInMonth));
-      await insertTxn("expense", 26000 + Math.round(Math.random() * 9000), d, gt, cat("Groceries"), ada, "Weekly market run");
+      await insertTxn("expense", 26000 + [0, 3500, 6800, 1200][w], d, gt, cat("Groceries"), ada, "Weekly market run");
     }
 
     // Transport
     for (let w = 0; w < 4; w++) {
       const d = new Date(base.getFullYear(), base.getMonth(), Math.min(2 + w * 7, daysInMonth));
-      await insertTxn("expense", 4500 + Math.round(Math.random() * 3000), d, cash, cat("Transport"), chidi, "Fuel + bus fare");
+      await insertTxn("expense", 4500 + [0, 2100, 900, 3300][w], d, cash, cat("Transport"), chidi, "Fuel + bus fare");
     }
 
     // Feeding out

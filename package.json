@@ -10,6 +10,9 @@
     "lint": "next lint",
     "db:seed": "NODE_OPTIONS=--experimental-sqlite tsx src/lib/seed-cli.ts"
   },
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "dependencies": {
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",

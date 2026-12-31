@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { getAccountsWithBalance, getCategories, getMembers, getSetting } from "@/lib/queries";
+import { ensureDemoData } from "@/lib/bootstrap";
 import { RecurringRunner } from "@/components/recurring-runner";
 import { Shell } from "@/components/shell";
 import "./globals.css";
@@ -21,6 +22,8 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await ensureDemoData();
+
   const [accounts, categories, members, familyName, currency] = await Promise.all([
     getAccountsWithBalance(),
     getCategories(),
