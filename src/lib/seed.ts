@@ -1,29 +1,14 @@
 import { format, subDays, subMonths } from "date-fns";
-import { run, getDb, transaction } from "./db";
+import { run, get, resetTables } from "./db";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "./constants";
 
 export async function isSeeded(): Promise<boolean> {
-  const conn = await getDb();
-  const row = conn.prepare("SELECT COUNT(*) AS c FROM accounts").get() as { c: number };
-  return Number(row.c) > 0;
+  const row = await get<{ c: number }>("SELECT COUNT(*) AS c FROM accounts");
+  return Number(row?.c ?? 0) > 0;
 }
 
 export async function resetAllData(): Promise<void> {
-  await transaction(async () => {
-    for (const t of [
-      "goal_contributions",
-      "goals",
-      "budgets",
-      "transactions",
-      "recurring",
-      "categories",
-      "members",
-      "accounts",
-    ]) {
-      await run(`DELETE FROM ${t}`);
-    }
-    await run("DELETE FROM sqlite_sequence WHERE name IN ('accounts','categories','members','transactions','budgets','goals','goal_contributions','recurring')");
-  });
+  await resetTables();
 }
 
 interface CatRef {

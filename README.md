@@ -78,3 +78,19 @@ src/
 - All mutations go through Zod-validated server actions; `revalidatePath` keeps pages fresh.
 - Deleting a category or member unlinks (never deletes) historical transactions; accounts
   with history are protected from accidental deletion.
+
+## Hosting & persistence
+
+The app supports two storage modes, chosen automatically by environment variables:
+
+| Mode | When | Storage |
+| --- | --- | --- |
+| SQLite (default) | no database env vars | `data/budget.db` (or `/tmp/budget.db` on serverless) |
+| Postgres | `POSTGRES_URL` **or** `DATABASE_URL` set | a Postgres database (tables created with an `fb_` prefix) |
+
+The Postgres mode makes hosted deployments (e.g. Vercel) keep data across restarts. To set
+it up on Vercel: open the project → **Storage** → create/connect a Postgres (Neon) database
+→ redeploy. The schema is created automatically on first use, and if the database is empty
+the demo family is seeded once (guarded by an advisory lock, so concurrent cold starts
+never double-seed). All app tables are prefixed with `fb_`, so the app can safely share a
+database with other projects; **Settings → Reset all data** only touches `fb_` tables.

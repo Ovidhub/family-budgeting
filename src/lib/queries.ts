@@ -310,7 +310,7 @@ export async function getCategoryTotals(
      LEFT JOIN transactions t ON t.category_id = c.id AND t.type = ? AND substr(t.date,1,7) = ?
      WHERE c.type = ?
      GROUP BY c.id
-     HAVING total > 0
+     HAVING COALESCE(SUM(t.amount),0) > 0
      ORDER BY total DESC`,
     type,
     month,
@@ -432,7 +432,7 @@ export async function getMemberTotals(
     `SELECT t.member_id, m.name AS name, m.color AS color, SUM(t.amount) AS total
      FROM transactions t LEFT JOIN members m ON m.id = t.member_id
      WHERE t.type = 'expense' AND substr(t.date, 1, 7) = ?
-     GROUP BY t.member_id ORDER BY total DESC`,
+     GROUP BY t.member_id, m.name, m.color ORDER BY total DESC`,
     month
   );
   return rows.map((r) => ({
